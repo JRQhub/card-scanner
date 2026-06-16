@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Lead Capture</title>
+<meta name="theme-color" content="#16181d" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Lead Capture" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#16181d; --bgSoft:#1e2129; --paper:#f5f1e8; --paperEdge:#e7e0d0;
+    --ink:#1b1d22; --muted:#8c8f99; --mutedDark:#6b6e76; --brass:#cda23f;
+    --brassDeep:#a47e22; --good:#4a9d6e; --bad:#c8604a; --line:#2c3039;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--bg);color:var(--paper);}
+  body{font-family:'Space Grotesk',system-ui,sans-serif;
+       padding:max(24px,env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom));}
+  .wrap{max-width:540px;margin:0 auto;}
+  .mono{font-family:'Space Mono',ui-monospace,monospace;}
+  .eyebrow{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--brass);}
+  h1{font-size:27px;font-weight:700;margin:6px 0 4px;letter-spacing:-.01em;}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px;line-height:1.5;}
+  .stage{position:relative;border-radius:14px;overflow:hidden;margin-bottom:16px;}
+  .drop{border:1.5px dashed var(--line);border-radius:14px;padding:34px 20px;text-align:center;background:var(--bgSoft);}
+  .btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;border:none;border-radius:9px;padding:11px 16px;cursor:pointer;transition:transform .08s,filter .15s;}
+  .btn:active{transform:translateY(1px);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn-primary{background:var(--brass);color:var(--ink);}
+  .btn-primary:hover:not(:disabled){filter:brightness(1.06);}
+  .btn-ghost{background:transparent;color:var(--paper);border:1px solid var(--line);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--brassDeep);color:var(--brass);}
+  .preview{width:100%;display:block;border-radius:14px;}
+  .veil{position:absolute;inset:0;background:rgba(22,24,29,.42);display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;}
+  .scan{position:absolute;left:0;right:0;height:2px;background:var(--brass);box-shadow:0 0 14px 2px var(--brass);animation:scan 1.5s ease-in-out infinite;}
+  @keyframes scan{0%{top:4%;opacity:.25}50%{opacity:1}100%{top:96%;opacity:.25}}
+  .card{background:var(--paper);color:var(--ink);border-radius:12px;padding:6px 16px 12px;box-shadow:0 18px 40px -22px rgba(0,0,0,.8);margin-bottom:18px;}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--paperEdge);}
+  .row:last-of-type{border-bottom:none;}
+  .flabel{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mutedDark);width:104px;flex:none;}
+  .finput{font-family:'Space Mono',monospace;font-size:14px;color:var(--ink);background:transparent;border:none;outline:none;flex:1;min-width:0;padding:2px 0;}
+  .finput:focus{border-bottom:1.5px solid var(--brass);}
+  .finput::placeholder{color:#b9b09a;}
+  .manual{color:#9a937f;}
+  .copy{flex:none;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mutedDark);background:transparent;border:1px solid var(--paperEdge);border-radius:6px;padding:4px 8px;cursor:pointer;}
+  .copy:hover:not(:disabled){border-color:var(--brassDeep);color:var(--brassDeep);}
+  .copy:disabled{opacity:.3;cursor:default;}
+  .hint{font-size:11px;color:var(--mutedDark);margin:10px 2px 0;line-height:1.45;}
+  .status{font-family:'Space Mono',monospace;font-size:12px;padding:8px 0 0;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .section{margin-bottom:14px;}
+  .hidden{display:none;}
+  @media (prefers-reduced-motion: reduce){.scan{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Lead Capture</div>
+  <h1>Scan a card → log the lead</h1>
+  <p class="sub">Snap or upload a card. It reads what it can, you complete the rest, then copy each field into your Slack form — or submit it in one tap if your webhook is set up.</p>
+
+  <div class="stage" id="stage">
+    <div class="drop" id="drop">
+      <div class="mono" style="color:var(--muted);font-size:12px;margin-bottom:16px;">no card loaded</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="takeBtn">Take photo</button>
+        <button class="btn btn-ghost" id="uploadBtn">Upload image</button>
+      </div>
+    </div>
+  </div>
+  <input id="camInput" type="file" accept="image/*" capture="environment" class="hidden" />
+  <input id="fileInput" type="file" accept="image/*" class="hidden" />
+
+  <div id="readControls" class="section hidden" style="display:flex;gap:10px;">
+    <button class="btn btn-primary" id="readBtn" style="flex:1;">Read this card</button>
+    <button class="btn btn-ghost" id="clearBtn">Clear</button>
+  </div>
+
+  <div id="errorBox" class="section hidden">
+    <div class="status" id="errorText" style="color:var(--bad);"></div>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="card" id="fields"></div>
+    <p class="hint">Tap “copy” on a field, then paste it into the matching box in your Slack form.</p>
+
+    <div class="section">
+      <div class="eyebrow" style="margin-bottom:8px;">Submit</div>
+      <button class="btn btn-primary" id="submitBtn" style="width:100%;">Submit to Slack</button>
+      <div class="status hidden" id="submitStatus"></div>
+    </div>
+
+    <div class="eyebrow" style="margin-bottom:8px;">Export</div>
+    <div class="grid" style="margin-bottom:8px;">
+      <button class="btn btn-ghost" id="copyAllBtn">Copy block</button>
+      <button class="btn btn-ghost" id="csvBtn">Download CSV</button>
+      <button class="btn btn-ghost" id="vcardBtn">Save vCard</button>
+      <button class="btn btn-ghost" id="againBtn">Scan another</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FIELDS = [
+  {key:"businessName", label:"Business Name", parse:true},
+  {key:"fullName",     label:"Full Name",     parse:true},
+  {key:"phone",        label:"Phone Number",  parse:true},
+  {key:"instagram",    label:"Instagram",     parse:true},
+  {key:"address",      label:"Address",       parse:true},
+  {key:"postalCode",   label:"Postal Code",   parse:true},
+  {key:"category",     label:"Category",      parse:true},
+  {key:"staffSize",    label:"Staff size",    parse:false},
+  {key:"competitor",   label:"Competitor",    parse:false},
+];
+const CATEGORIES = ["Day Spa","Med Spa","Medical Spa","Salon","Aesthetics Clinic","Wellness Center","Dermatology"];
+
+let img = null;            // {dataUrl, mime}
+let contact = emptyContact();
+function emptyContact(){ const o={}; FIELDS.forEach(f=>o[f.key]=""); return o; }
+
+const $ = (id)=>document.getElementById(id);
+
+$("takeBtn").onclick = ()=> $("camInput").click();
+$("uploadBtn").onclick = ()=> $("fileInput").click();
+$("camInput").onchange = onFile;
+$("fileInput").onchange = onFile;
+$("readBtn").onclick = readCard;
+$("clearBtn").onclick = resetAll;
+$("againBtn").onclick = resetAll;
+$("submitBtn").onclick = submitToSlack;
+$("copyAllBtn").onclick = copyAll;
+$("csvBtn").onclick = downloadCsv;
+$("vcardBtn").onclick = downloadVcard;
+
+function onFile(e){
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  hideError();
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const raw = reader.result;
+    const im = new Image();
+    im.onload = ()=>{
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim/Math.max(im.width, im.height));
+      const w = Math.max(1, Math.round(im.width*scale));
+      const h = Math.max(1, Math.round(im.height*scale));
+      try{
+        const c = document.createElement("canvas");
+        c.width=w; c.height=h;
+        c.getContext("2d").drawImage(im,0,0,w,h);
+        img = {dataUrl: c.toDataURL("image/jpeg",0.85), mime:"image/jpeg"};
+      }catch(_){ img = {dataUrl: raw, mime: f.type||"image/jpeg"}; }
+      showPreview();
+    };
+    im.onerror = ()=>{ showError("That photo couldn't be opened. Try taking it again, or use a JPEG/PNG."); };
+    im.src = raw;
+  };
+  reader.readAsDataURL(f);
+}
+
+function showPreview(){
+  contact = emptyContact();
+  $("result").classList.add("hidden");
+  $("stage").innerHTML =
+    '<img class="preview" id="previewImg" alt="Business card" />'
+    + '<div class="veil hidden" id="veil"><div class="scan"></div>'
+    + '<span class="mono" style="font-size:12px;color:var(--brass);">reading card…</span></div>';
+  $("previewImg").src = img.dataUrl;
+  $("readControls").classList.remove("hidden");
+}
+
+async function readCard(){
+  if(!img) return;
+  hideError();
+  $("veil") && $("veil").classList.remove("hidden");
+  $("readBtn").disabled = true; $("readBtn").textContent = "Reading…";
+  try{
+    const res = await apiPost("/api/parse", {image: img.dataUrl.split(",")[1], mime: img.mime});
+    contact = Object.assign(emptyContact(), res.fields || {});
+    renderFields();
+    $("readControls").classList.add("hidden");
+    $("result").classList.remove("hidden");
+  }catch(err){
+    showError(err.message || "Couldn't read that card.");
+  }finally{
+    $("veil") && $("veil").classList.add("hidden");
+    $("readBtn").disabled = false; $("readBtn").textContent = "Read this card";
+  }
+}
+
+function renderFields(){
+  const box = $("fields");
+  box.innerHTML = "";
+  FIELDS.forEach(f=>{
+    const row = document.createElement("div"); row.className = "row";
+    const lab = document.createElement("span"); lab.className="flabel"; lab.textContent=f.label;
+    const inp = document.createElement("input");
+    inp.className = "finput" + (f.parse ? "" : " manual");
+    inp.value = contact[f.key] || "";
+    inp.placeholder = f.parse ? "—" : "add manually";
+    if(f.key==="category"){ inp.setAttribute("list","cats"); }
+    inp.oninput = ()=>{ contact[f.key]=inp.value; resetSubmitStatus(); };
+    const btn = document.createElement("button");
+    btn.className="copy"; btn.textContent="copy";
+    btn.onclick = ()=> copyField(f.key, inp.value, btn);
+    row.append(lab, inp, btn);
+    box.appendChild(row);
+  });
+  if(!document.getElementById("cats")){
+    const dl = document.createElement("datalist"); dl.id="cats";
+    CATEGORIES.forEach(c=>{ const o=document.createElement("option"); o.value=c; dl.appendChild(o); });
+    box.appendChild(dl);
+  }
+}
+
+async function copyField(key, val, btn){
+  val = (val||"").trim();
+  if(!val) return;
+  try{ await navigator.clipboard.writeText(val);
+    const old = btn.textContent; btn.textContent="copied ✓";
+    setTimeout(()=>{ btn.textContent = old; }, 1300);
+  }catch(_){}
+}
+
+function workflowText(){
+  return FIELDS.map(f=>`${f.label}: ${(contact[f.key]||"").trim()}`).join("\n");
+}
+
+async function copyAll(){
+  try{ await navigator.clipboard.writeText(workflowText());
+    $("copyAllBtn").textContent="Copied ✓";
+    setTimeout(()=>{ $("copyAllBtn").textContent="Copy block"; },1500);
+  }catch(_){}
+}
+
+async function submitToSlack(){
+  resetSubmitStatus();
+  const st = $("submitStatus");
+  st.classList.remove("hidden"); st.style.color="var(--brass)"; st.textContent="Submitting…";
+  $("submitBtn").disabled = true;
+  try{
+    await apiPost("/api/submit", {fields: contact});
+    st.style.color="var(--good)"; st.textContent="Submitted to Slack ✓";
+  }catch(err){
+    st.style.color="var(--bad)"; st.textContent = err.message || "Submit failed.";
+  }finally{
+    $("submitBtn").disabled = false;
+  }
+}
+function resetSubmitStatus(){ const st=$("submitStatus"); st.classList.add("hidden"); st.textContent=""; }
+
+function splitName(){
+  const parts=(contact.fullName||"").trim().split(/\s+/);
+  if(parts.length<=1) return {first:parts[0]||"", last:""};
+  return {first:parts.slice(0,-1).join(" "), last:parts[parts.length-1]};
+}
+function download(name, text, mime){
+  const blob=new Blob([text],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=name; a.click();
+  URL.revokeObjectURL(url);
+}
+function downloadCsv(){
+  const esc=v=>`"${String(v||"").replace(/"/g,'""')}"`;
+  const cols=FIELDS.map(f=>f.label), rowv=FIELDS.map(f=>contact[f.key]);
+  download((contact.businessName||"lead")+".csv", cols.map(esc).join(",")+"\n"+rowv.map(esc).join(",")+"\n", "text/csv");
+}
+function downloadVcard(){
+  const {first,last}=splitName();
+  const L=["BEGIN:VCARD","VERSION:3.0",
+    `FN:${contact.fullName||contact.businessName}`, `N:${last};${first};;;`,
+    contact.businessName&&`ORG:${contact.businessName}`,
+    contact.phone&&`TEL;TYPE=WORK:${contact.phone}`,
+    contact.instagram&&`X-SOCIALPROFILE;TYPE=instagram:${contact.instagram}`,
+    (contact.address||contact.postalCode)&&`ADR;TYPE=WORK:;;${contact.address};;;${contact.postalCode};`,
+    `NOTE:Category: ${contact.category} | Staff size: ${contact.staffSize} | Competitor: ${contact.competitor}`,
+    "END:VCARD"].filter(Boolean);
+  download((contact.businessName||contact.fullName||"lead")+".vcf", L.join("\n"), "text/vcard");
+}
+
+function resetAll(){
+  img=null; contact=emptyContact(); hideError();
+  $("result").classList.add("hidden");
+  $("readControls").classList.add("hidden");
+  $("stage").innerHTML =
+    '<div class="drop" id="drop"><div class="mono" style="color:var(--muted);font-size:12px;margin-bottom:16px;">no card loaded</div>'
+    + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">'
+    + '<button class="btn btn-primary" id="takeBtn">Take photo</button>'
+    + '<button class="btn btn-ghost" id="uploadBtn">Upload image</button></div></div>';
+  $("takeBtn").onclick=()=>$("camInput").click();
+  $("uploadBtn").onclick=()=>$("fileInput").click();
+  $("camInput").value=""; $("fileInput").value="";
+}
+
+function showError(msg){ $("errorBox").classList.remove("hidden"); $("errorText").textContent=msg; }
+function hideError(){ $("errorBox").classList.add("hidden"); $("errorText").textContent=""; }
+
+// POST helper with optional access-code handling
+async function apiPost(path, body){
+  const headers = {"Content-Type":"application/json"};
+  const code = localStorage.getItem("accessCode");
+  if(code) headers["x-app-password"] = code;
+  let res = await fetch(path, {method:"POST", headers, body: JSON.stringify(body)});
+  if(res.status===401){
+    const entered = prompt("Enter the access code for this app:");
+    if(entered){
+      localStorage.setItem("accessCode", entered);
+      headers["x-app-password"]=entered;
+      res = await fetch(path, {method:"POST", headers, body: JSON.stringify(body)});
+    }
+  }
+  let data; try{ data = await res.json(); }catch(_){ data={}; }
+  if(!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+</script>
+</body>
+</html>
